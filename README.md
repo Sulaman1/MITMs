@@ -19,6 +19,7 @@ MITMs is designed for passive monitoring and controlled diagnostics. It will not
 | Core framework and CLI | Python 3 package, configuration validation, console logging | Implemented |
 | Network interfaces and routes | Read-only local metadata via `ip -j`; no probes or changes | Implemented; tests added |
 | Device inventory | Existing Linux neighbor-cache entries; no discovery probes | Implemented; tests added |
+| Neighbor anomaly checks | Compare current neighbor-cache IP/MAC mappings against a user-supplied baseline | Implemented; tests added |
 | Packet inspection | Passive protocol metadata and diagnostics | Planned |
 | ARP monitoring | Detection based on observed metadata and explicit baseline comparisons | Planned |
 | DHCP and DNS monitoring | Detection of suspicious announcements and configuration anomalies | Planned |
@@ -74,12 +75,15 @@ mitms version
 mitms --config config.example.toml check-config
 mitms inventory
 mitms neighbors
+mitms check-neighbors --baseline neighbors-baseline.json
 ```
 
 - `mitms inventory` prints local interface names, operational state, MTU, MAC addresses, assigned IP addresses, and routing-table metadata.
 - `mitms neighbors` prints entries already present in the local Linux neighbor cache, including destination, interface, link-layer address, and kernel state.
 
 Both inventory commands use read-only `ip -j` queries. They do not send probes, open network connections, change network settings, or require root privileges. Neighbor-cache contents may be incomplete or stale; this command is not an active network scanner.
+
+To compare a saved snapshot, first save the output of `mitms neighbors` to a JSON file, then run `mitms check-neighbors --baseline neighbors-baseline.json`. Exit code `1` means one or more IP-to-MAC changes need review; it is not proof of an attack. Exit code `0` means no differences were detected, and `2` indicates an error. The comparison does not create or update the baseline automatically.
 
 ## Continuous integration
 
