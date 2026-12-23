@@ -25,7 +25,7 @@ MITMs is designed for passive monitoring and controlled diagnostics. It will not
 | DHCP and DNS monitoring | Detection of suspicious announcements and configuration anomalies | Planned |
 | LLMNR / NBT-NS / mDNS monitoring | Detection of suspicious name-resolution activity | Planned |
 | HTTP/DNS/SMB services | Local-only, explicit test fixtures | Planned |
-| Network event monitoring | Local event records and reporting | Planned |
+| Network event monitoring | Append validated neighbor-change findings to local JSONL; metadata only | Implemented; tests added |
 | NetCreds, SMBAuth, SMBTrap | Credential collection removed | Removed |
 | SSLstrip, injection, FilePwn, HTA drive-by, BrowserSniper, JSkeylogger | Interception, injection, and payload delivery removed | Removed |
 | BrowserProfiler and ScreenShotter | Privacy-preserving, explicit opt-in diagnostics only | Replaced / planned |
@@ -76,6 +76,7 @@ mitms --config config.example.toml check-config
 mitms inventory
 mitms neighbors
 mitms check-neighbors --baseline neighbors-baseline.json
+mitms check-neighbors --baseline neighbors-baseline.json --events-out events.jsonl
 ```
 
 - `mitms inventory` prints local interface names, operational state, MTU, MAC addresses, assigned IP addresses, and routing-table metadata.
@@ -83,7 +84,7 @@ mitms check-neighbors --baseline neighbors-baseline.json
 
 Both inventory commands use read-only `ip -j` queries. They do not send probes, open network connections, change network settings, or require root privileges. Neighbor-cache contents may be incomplete or stale; this command is not an active network scanner.
 
-To compare a saved snapshot, first save the output of `mitms neighbors` to a JSON file, then run `mitms check-neighbors --baseline neighbors-baseline.json`. Exit code `1` means one or more IP-to-MAC changes need review; it is not proof of an attack. Exit code `0` means no differences were detected, and `2` indicates an error. The comparison does not create or update the baseline automatically.
+To compare a saved snapshot, first save the output of `mitms neighbors` to a JSON file, then run `mitms check-neighbors --baseline neighbors-baseline.json`. Exit code `1` means one or more IP-to-MAC changes need review; it is not proof of an attack. Exit code `0` means no differences were detected, and `2` indicates an error. The comparison does not create or update the baseline automatically. Add `--events-out events.jsonl` to append detected neighbor-mapping changes as newline-delimited JSON records with a UTC timestamp. The event writer allow-lists the finding fields and excludes arbitrary extra fields; it does not store packet contents or credentials. The file is appended to, not overwritten.
 
 ## Continuous integration
 
