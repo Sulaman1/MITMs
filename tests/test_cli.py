@@ -67,3 +67,32 @@ def test_check_neighbors_can_append_events(monkeypatch, tmp_path, capsys):
     ]) == 1
     assert len(events.read_text(encoding="utf-8").splitlines()) == 1
     assert "neighbor_link_address_changed" in capsys.readouterr().out
+
+
+
+def test_analyze_metadata_cli_reports_arp_conflict(tmp_path, capsys):
+    source = tmp_path / "metadata.json"
+    source.write_text(json.dumps([
+        {"protocol": "arp", "sender_ip": "192.0.2.10", "sender_mac": "02:00:00:00:00:01"},
+        {"protocol": "arp", "sender_ip": "192.0.2.10", "sender_mac": "02:00:00:00:00:02"},
+    ]), encoding="utf-8")
+
+    assert main(["analyze-metadata", "--input", str(source)]) == 1
+    assert "arp_sender_mapping_conflict" in capsys.readouterr().out
+
+
+def test_analyze_metadata_cli_uses_trusted_server_allowlists(tmp_path, capsys):
+    source = tmp_path / "metadata.json"
+    source.write_text(json.dumps([
+        {"protocol": "dhcp", "message_type": "offer", "server_ip": "192.0.2.20"},
+        {"protocol": "dns", "resolver_ip": "192.0.2.53"},
+    ]), encoding="utf-8")
+
+    assert main([
+        "analyze-metadata", "--input", str(source),
+        "--trusted-dhcp-server", "192.0.2.1",
+        "--trusted-dns-resolver", "192.0.2.1",
+    ]) == 1
+    output = capsys.readouterr().out
+    assert "untrusted_dhcp_server" in output
+    assert "untrusted_dns_resolver" in output
