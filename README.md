@@ -2,11 +2,11 @@
 
 MITMs is an independent Python 3 modernization inspired by the archived MITMf project. It focuses on defensive network visibility, diagnostics, and safe, explicitly authorized testing.
 
-> **Project status:** Early development. The Python package, configuration validation, CLI foundation, and read-only Linux network inventory are implemented. Other network diagnostic modules are not implemented; this project does not claim feature parity with the legacy project.
+> **Project status:** Early development. The Python package, configuration validation, CLI foundation, read-only Linux interface/route inventory, and read-only neighbor-cache inventory are implemented. Other diagnostic modules remain planned; this project does not claim feature parity with the legacy project.
 
 ## Supported platforms
 
-Ubuntu and Kali Linux are first-class development and test targets. The core package uses Python's standard library and supports Python 3.11 or newer. The network inventory uses the standard `iproute2` utility available on both supported distributions.
+Ubuntu and Kali Linux are first-class development and test targets. The core package uses Python's standard library and supports Python 3.11 or newer. Linux inventory uses `iproute2`, available on both supported distributions.
 
 ## Safety scope
 
@@ -18,9 +18,13 @@ MITMs is designed for passive monitoring and controlled diagnostics. It will not
 |---|---|---|
 | Core framework and CLI | Python 3 package, configuration validation, console logging | Implemented |
 | Network interfaces and routes | Read-only local metadata via `ip -j`; no probes or changes | Implemented; tests added |
+| Device inventory | Existing Linux neighbor-cache entries; no discovery probes | Implemented; tests added |
 | Packet inspection | Passive protocol metadata and diagnostics | Planned |
-| ARP/DHCP/DNS/Responder tools | Detection of suspicious announcements and configuration anomalies | Planned |
+| ARP monitoring | Detection based on observed metadata and explicit baseline comparisons | Planned |
+| DHCP and DNS monitoring | Detection of suspicious announcements and configuration anomalies | Planned |
+| LLMNR / NBT-NS / mDNS monitoring | Detection of suspicious name-resolution activity | Planned |
 | HTTP/DNS/SMB services | Local-only, explicit test fixtures | Planned |
+| Network event monitoring | Local event records and reporting | Planned |
 | NetCreds, SMBAuth, SMBTrap | Credential collection removed | Removed |
 | SSLstrip, injection, FilePwn, HTA drive-by, BrowserSniper, JSkeylogger | Interception, injection, and payload delivery removed | Removed |
 | BrowserProfiler and ScreenShotter | Privacy-preserving, explicit opt-in diagnostics only | Replaced / planned |
@@ -53,15 +57,8 @@ python -m pip install -e ".[dev]"
 python -m pytest
 ```
 
-On a minimal installation, install Python and venv support first:
+On a minimal installation:
 
-Ubuntu:
-```bash
-sudo apt update
-sudo apt install -y python3 python3-venv python3-pip git iproute2
-```
-
-Kali Linux:
 ```bash
 sudo apt update
 sudo apt install -y python3 python3-venv python3-pip git iproute2
@@ -71,16 +68,18 @@ Using a virtual environment avoids modifying the operating system's externally m
 
 ## CLI
 
-After installation:
-
 ```bash
 mitms --help
 mitms version
 mitms --config config.example.toml check-config
 mitms inventory
+mitms neighbors
 ```
 
-`mitms inventory` prints local interface names, operational state, MTU, MAC addresses, assigned IP addresses, and routing-table metadata as JSON. It runs only `ip -j address show` and `ip -j route show`; it does not send probes, open network connections, change network settings, or require root privileges.
+- `mitms inventory` prints local interface names, operational state, MTU, MAC addresses, assigned IP addresses, and routing-table metadata.
+- `mitms neighbors` prints entries already present in the local Linux neighbor cache, including destination, interface, link-layer address, and kernel state.
+
+Both inventory commands use read-only `ip -j` queries. They do not send probes, open network connections, change network settings, or require root privileges. Neighbor-cache contents may be incomplete or stale; this command is not an active network scanner.
 
 ## Continuous integration
 
