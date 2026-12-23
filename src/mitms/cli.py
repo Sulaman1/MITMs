@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import sys
 
 from mitms import __version__
 from mitms.config import ConfigError, load_config
 from mitms.logging_config import configure_logging
+from mitms.network.inventory import NetworkInventoryError, collect_inventory
 
 logger = logging.getLogger("mitms")
 
@@ -28,6 +30,10 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("version", help="Show the installed MITMs version")
     commands.add_parser("check-config", help="Validate the selected TOML configuration")
+    commands.add_parser(
+        "inventory",
+        help="Show local network interfaces, addresses, and routes (read-only)",
+    )
     return parser
 
 
@@ -54,6 +60,15 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     configure_logging(args.log_level or "INFO")
+
+    if args.command == "inventory":
+        try:
+            print(json.dumps(collect_inventory(), indent=2))
+        except NetworkInventoryError as exc:
+            logger.error("%s", exc)
+            return 2
+        return 0
+
     logger.info("MITMs %s foundation is ready; no network actions are performed.", __version__)
     parser.print_help()
     return 0
