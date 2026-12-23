@@ -2,11 +2,11 @@
 
 MITMs is an independent Python 3 modernization inspired by the archived MITMf project. It focuses on defensive network visibility, diagnostics, and safe, explicitly authorized testing.
 
-> **Project status:** Early development. The Python package, configuration validation, CLI foundation, and initial tests are in place. Network diagnostic modules are not implemented yet; this project does not claim feature parity with the legacy project.
+> **Project status:** Early development. The Python package, configuration validation, CLI foundation, and read-only Linux network inventory are implemented. Other network diagnostic modules are not implemented; this project does not claim feature parity with the legacy project.
 
 ## Supported platforms
 
-Ubuntu and Kali Linux are first-class development and test targets. The core package uses Python's standard library and supports Python 3.11 or newer. Optional network-interface features will be isolated behind platform-aware adapters and tested on both distributions.
+Ubuntu and Kali Linux are first-class development and test targets. The core package uses Python's standard library and supports Python 3.11 or newer. The network inventory uses the standard `iproute2` utility available on both supported distributions.
 
 ## Safety scope
 
@@ -16,7 +16,8 @@ MITMs is designed for passive monitoring and controlled diagnostics. It will not
 
 | Legacy area | New direction | Status |
 |---|---|---|
-| Core framework and CLI | Python 3 package, configuration validation, console logging | Foundation implemented |
+| Core framework and CLI | Python 3 package, configuration validation, console logging | Implemented |
+| Network interfaces and routes | Read-only local metadata via `ip -j`; no probes or changes | Implemented; tests added |
 | Packet inspection | Passive protocol metadata and diagnostics | Planned |
 | ARP/DHCP/DNS/Responder tools | Detection of suspicious announcements and configuration anomalies | Planned |
 | HTTP/DNS/SMB services | Local-only, explicit test fixtures | Planned |
@@ -33,6 +34,7 @@ Statuses will be updated as modules are implemented and tested. A module will no
 
 - Python 3.11 or newer
 - Ubuntu or Kali Linux for the supported Linux targets
+- `iproute2` (provides the `ip` command)
 - A virtual environment for installation
 
 ## Development setup
@@ -56,13 +58,13 @@ On a minimal installation, install Python and venv support first:
 Ubuntu:
 ```bash
 sudo apt update
-sudo apt install -y python3 python3-venv python3-pip git
+sudo apt install -y python3 python3-venv python3-pip git iproute2
 ```
 
 Kali Linux:
 ```bash
 sudo apt update
-sudo apt install -y python3 python3-venv python3-pip git
+sudo apt install -y python3 python3-venv python3-pip git iproute2
 ```
 
 Using a virtual environment avoids modifying the operating system's externally managed Python installation (PEP 668).
@@ -75,9 +77,10 @@ After installation:
 mitms --help
 mitms version
 mitms --config config.example.toml check-config
+mitms inventory
 ```
 
-The current CLI validates configuration and reports the package version. It does not perform network operations yet.
+`mitms inventory` prints local interface names, operational state, MTU, MAC addresses, assigned IP addresses, and routing-table metadata as JSON. It runs only `ip -j address show` and `ip -j route show`; it does not send probes, open network connections, change network settings, or require root privileges.
 
 ## Continuous integration
 
