@@ -1,3 +1,5 @@
+import pytest
+
 from mitms.cli import main
 
 
@@ -7,4 +9,7 @@ def test_version_command(capsys):
 
 
 def test_help_is_available(capsys):
-    assert main(["--help"]) == 0
+    with pytest.raises(SystemExit) as exc:
+        main(["--help"])
+    assert exc.value.code == 0
+    assert "Defensive, passive-first network diagnostics" in capsys.readouterr().out
