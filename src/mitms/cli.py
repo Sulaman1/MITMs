@@ -10,6 +10,7 @@ from pathlib import Path
 
 from mitms import __version__
 from mitms.config import ConfigError, load_config
+from mitms.events import append_events
 from mitms.logging_config import configure_logging
 from mitms.network.anomalies import detect_neighbor_changes
 from mitms.network.inventory import NetworkInventoryError, collect_inventory
@@ -44,6 +45,10 @@ def build_parser() -> argparse.ArgumentParser:
     check_neighbors = commands.add_parser(
         "check-neighbors",
         help="Compare the current neighbor cache with a saved JSON baseline",
+    )
+    check_neighbors.add_argument(
+        "--events-out",
+        help="Append detected metadata-only findings to this local JSONL file",
     )
     check_neighbors.add_argument(
         "--baseline",
@@ -100,6 +105,9 @@ def main(argv: list[str] | None = None) -> int:
             if not isinstance(baseline, list):
                 raise ValueError("baseline must be a JSON list or an object containing a 'neighbors' list")
             findings = detect_neighbor_changes(collect_neighbors(), baseline)
+            if args.events_out:
+                written = append_events(args.events_out, findings)
+                logger.info("Appended %d event(s) to %s", written, args.events_out)
         except (OSError, json.JSONDecodeError, ValueError, NeighborInventoryError) as exc:
             logger.error("Unable to check neighbor baseline: %s", exc)
             return 2
