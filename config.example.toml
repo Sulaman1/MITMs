@@ -1,0 +1,4 @@
+[app]
+log_level = "INFO"
+# This initial release is passive-only. Do not change this to false.
+passive_only = true
