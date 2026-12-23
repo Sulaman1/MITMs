@@ -15,6 +15,7 @@ from mitms.logging_config import configure_logging
 from mitms.network.anomalies import detect_neighbor_changes
 from mitms.network.inventory import NetworkInventoryError, collect_inventory
 from mitms.network.neighbors import NeighborInventoryError, collect_neighbors
+from mitms.network.protocols import analyze_protocol_metadata
 
 logger = logging.getLogger("mitms")
 
@@ -49,6 +50,23 @@ def build_parser() -> argparse.ArgumentParser:
     check_neighbors.add_argument(
         "--events-out",
         help="Append detected metadata-only findings to this local JSONL file",
+    )
+    metadata = commands.add_parser(
+        "analyze-metadata",
+        help="Analyze an offline JSON file of normalized ARP/DHCP/DNS metadata",
+    )
+    metadata.add_argument("--input", required=True, help="JSON file containing metadata records")
+    metadata.add_argument(
+        "--trusted-dhcp-server",
+        action="append",
+        default=[],
+        help="Expected DHCP server IP; repeat for multiple servers",
+    )
+    metadata.add_argument(
+        "--trusted-dns-resolver",
+        action="append",
+        default=[],
+        help="Expected DNS resolver IP; repeat for multiple resolvers",
     )
     check_neighbors.add_argument(
         "--baseline",
