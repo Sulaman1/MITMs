@@ -11,6 +11,7 @@ from mitms import __version__
 from mitms.config import ConfigError, load_config
 from mitms.logging_config import configure_logging
 from mitms.network.inventory import NetworkInventoryError, collect_inventory
+from mitms.network.neighbors import NeighborInventoryError, collect_neighbors
 
 logger = logging.getLogger("mitms")
 
@@ -33,6 +34,10 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser(
         "inventory",
         help="Show local network interfaces, addresses, and routes (read-only)",
+    )
+    commands.add_parser(
+        "neighbors",
+        help="Show entries already present in the local neighbor cache (read-only)",
     )
     return parser
 
@@ -65,6 +70,14 @@ def main(argv: list[str] | None = None) -> int:
         try:
             print(json.dumps(collect_inventory(), indent=2))
         except NetworkInventoryError as exc:
+            logger.error("%s", exc)
+            return 2
+        return 0
+
+    if args.command == "neighbors":
+        try:
+            print(json.dumps({"neighbors": collect_neighbors()}, indent=2))
+        except NeighborInventoryError as exc:
             logger.error("%s", exc)
             return 2
         return 0
