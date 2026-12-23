@@ -6,10 +6,12 @@ import argparse
 import json
 import logging
 import sys
+from pathlib import Path
 
 from mitms import __version__
 from mitms.config import ConfigError, load_config
 from mitms.logging_config import configure_logging
+from mitms.network.anomalies import detect_neighbor_changes
 from mitms.network.inventory import NetworkInventoryError, collect_inventory
 from mitms.network.neighbors import NeighborInventoryError, collect_neighbors
 
@@ -38,6 +40,15 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser(
         "neighbors",
         help="Show entries already present in the local neighbor cache (read-only)",
+    )
+    check_neighbors = commands.add_parser(
+        "check-neighbors",
+        help="Compare the current neighbor cache with a saved JSON baseline",
+    )
+    check_neighbors.add_argument(
+        "--baseline",
+        required=True,
+        help="JSON file containing a previous 'neighbors' command result",
     )
     return parser
 
@@ -81,6 +92,19 @@ def main(argv: list[str] | None = None) -> int:
             logger.error("%s", exc)
             return 2
         return 0
+
+    if args.command == "check-neighbors":
+        try:
+            baseline_data = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
+            baseline = baseline_data.get("neighbors") if isinstance(baseline_data, dict) else baseline_data
+            if not isinstance(baseline, list):
+                raise ValueError("baseline must be a JSON list or an object containing a 'neighbors' list")
+            findings = detect_neighbor_changes(collect_neighbors(), baseline)
+        except (OSError, json.JSONDecodeError, ValueError, NeighborInventoryError) as exc:
+            logger.error("Unable to check neighbor baseline: %s", exc)
+            return 2
+        print(json.dumps({"findings": findings}, indent=2))
+        return 1 if findings else 0
 
     logger.info("MITMs %s foundation is ready; no network actions are performed.", __version__)
     parser.print_help()
